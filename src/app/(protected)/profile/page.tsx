@@ -25,7 +25,7 @@ export default async function ProfilePage() {
           Signed in as <span className="font-medium">{profile?.email}</span>
         </p>
         <p className="text-sm text-muted-foreground">
-          Your mailing address, loan agreement details, and W-9 are set per
+          Your mailing address, paperwork details, and W-9 are set per
           entity.
         </p>
         <div className="flex items-start gap-3 rounded-md border bg-muted/40 p-3 text-sm">
@@ -75,9 +75,9 @@ export default async function ProfilePage() {
               own tab). */}
           <section className="flex flex-col gap-4 border-t pt-6">
             <div>
-              <h2 className="text-base font-semibold">Loan agreement</h2>
+              <h2 className="text-base font-semibold">Paperwork</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                These details appear on your loan agreements.
+                These details appear on your amortization schedule and acknowledgment letter.
               </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -89,7 +89,7 @@ export default async function ProfilePage() {
                 />
               ) : null}
               <ReadonlyField
-                label="Loan agreement title"
+                label="Paperwork title"
                 value={entity.loan_agreement_title}
               />
             </div>

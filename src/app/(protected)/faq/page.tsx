@@ -265,7 +265,7 @@ const SECTIONS: Section[] = [
         ),
       },
       {
-        q: "What is the “exact name for the loan agreement”?",
+        q: "What is the “exact name for your paperwork”?",
         a: (
           <>
             The formal name used on your documentation. Use the exact legal
@@ -298,7 +298,7 @@ const SECTIONS: Section[] = [
         ),
       },
       {
-        q: "How do I change my name, email or loan agreement details?",
+        q: "How do I change my name, email or paperwork details?",
         a: (
           <>
             Submit a request from{" "}
@@ -308,7 +308,7 @@ const SECTIONS: Section[] = [
             >
               Profile → Change requests
             </Link>. You can request a name change, a new login email, a
-            new email for an entity, or changes to your loan agreement title,
+            new email for an entity, or changes to your paperwork title,
             entity type or business name. We&apos;ll review it — usually within
             24–48 business hours — and you can track its status on the same
             page.

@@ -34,7 +34,7 @@ export default async function ChangeRequestsPage({
   return (
     <div className="flex flex-col gap-6">
       <p className="text-sm text-muted-foreground">
-        Need to update your details, W-9 or loan agreement information? Submit a
+        Need to update your details, W-9 or paperwork information? Submit a
         request and our team will take care of it — usually within 24–48
         business hours.
       </p>

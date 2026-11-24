@@ -106,13 +106,13 @@ export const CHANGE_REQUEST_TYPES: TypeDef[] = [
   },
   {
     type: "la_title",
-    label: "Loan agreement – loan agreement title",
+    label: "Paperwork – paperwork title",
     needsEntity: true,
     autoApply: true,
     fields: [
       {
         key: "loan_agreement_title",
-        label: "Loan agreement title",
+        label: "Paperwork title",
         required: true,
         placeholder: "e.g. Jane Q. Doe Revocable Trust",
       },
@@ -120,7 +120,7 @@ export const CHANGE_REQUEST_TYPES: TypeDef[] = [
   },
   {
     type: "la_entity_type",
-    label: "Loan agreement – entity type",
+    label: "Paperwork – entity type",
     needsEntity: true,
     autoApply: true,
     fields: [
@@ -135,7 +135,7 @@ export const CHANGE_REQUEST_TYPES: TypeDef[] = [
   },
   {
     type: "la_business_name",
-    label: "Loan agreement – business / entity name",
+    label: "Paperwork – business / entity name",
     needsEntity: true,
     autoApply: true,
     fields: [{ key: "business_name", label: "Business / entity name", required: true }],
@@ -156,7 +156,7 @@ export const CHANGE_REQUEST_TYPES: TypeDef[] = [
         type: "email",
         placeholder: "Leave blank to use your login email",
       },
-      { key: "loan_agreement_title", label: "Loan agreement title (if known)" },
+      { key: "loan_agreement_title", label: "Paperwork title (if known)" },
     ],
   },
   {

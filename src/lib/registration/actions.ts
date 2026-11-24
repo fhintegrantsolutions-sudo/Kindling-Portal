@@ -248,7 +248,7 @@ export async function submitRegistration(
   if (!ln) missing.push("last name");
   if (!phone) missing.push("phone");
   if (!entityType) missing.push("entity type");
-  if (!nameForAgreement) missing.push("name on loan agreement");
+  if (!nameForAgreement) missing.push("name on paperwork");
   if (missing.length > 0) {
     return {
       error: `Your profile is missing: ${missing.join(", ")}. Update your profile and try again.`,

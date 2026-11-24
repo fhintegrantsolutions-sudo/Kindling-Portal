@@ -154,7 +154,7 @@ export function RegistrationForm({
           </Link>
         </div>
         <p className="text-xs text-muted-foreground">
-          Pulled from your profile. We use these for the loan agreement.
+          Pulled from your profile. We use these for your paperwork.
         </p>
         <div className="grid gap-3 sm:grid-cols-2 text-sm">
           <SummaryField label="Name" value={profile.full_name} />
@@ -165,7 +165,7 @@ export function RegistrationForm({
             value={selected?.entity_type ?? null}
           />
           <SummaryField
-            label="Name on loan agreement"
+            label="Name on paperwork"
             value={selected?.loan_agreement_title ?? profile.full_name}
           />
           <SummaryField
