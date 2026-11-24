@@ -58,7 +58,7 @@ export default function PortalPrivacyPolicyPage() {
                 <span className="font-medium">Investment information:</span> the
                 notes you participate in, amounts, funding method and reference
                 details (such as a wire reference or check number), and related
-                documents such as loan agreements and acknowledgment letters.
+                documents such as amortization schedules and acknowledgment letters.
               </li>
               <li>
                 <span className="font-medium">Beneficiary information</span> you
@@ -106,7 +106,7 @@ export default function PortalPrivacyPolicyPage() {
                 requests
               </li>
               <li>
-                Prepare and deliver documents (e.g., loan agreements,
+                Prepare and deliver documents (e.g., amortization schedules,
                 acknowledgment letters, tax forms)
               </li>
               <li>
