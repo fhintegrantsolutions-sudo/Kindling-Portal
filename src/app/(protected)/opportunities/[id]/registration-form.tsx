@@ -79,6 +79,7 @@ export function RegistrationForm({
   const selected =
     entities.find((e) => e.id === selectedEntityId) ?? null;
   const [differentSender, setDifferentSender] = useState<"" | "yes" | "no">("");
+  const [fundingType, setFundingType] = useState<"" | "wire" | "check">("");
 
   // Everything on the loan agreement comes from the SELECTED entity, so the
   // summary and this warning track the dropdown without a reload. Entity type is
@@ -203,14 +204,45 @@ export function RegistrationForm({
           </span>
           <div className="flex gap-6 text-sm">
             <label className="flex items-center gap-2">
-              <input type="radio" name="funding_type" value="wire" /> Wire
+              <input
+                type="radio"
+                name="funding_type"
+                value="wire"
+                checked={fundingType === "wire"}
+                onChange={() => setFundingType("wire")}
+              />{" "}
+              Wire
             </label>
             <label className="flex items-center gap-2">
-              <input type="radio" name="funding_type" value="check" /> Check
+              <input
+                type="radio"
+                name="funding_type"
+                value="check"
+                checked={fundingType === "check"}
+                onChange={() => setFundingType("check")}
+              />{" "}
+              Check
             </label>
           </div>
           {fe.funding_type ? (
             <p className="text-xs text-destructive">{fe.funding_type}</p>
+          ) : null}
+          {fundingType === "wire" ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="funding_bank">
+                What bank will the wire come from?{" "}
+                <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="funding_bank"
+                name="funding_bank"
+                placeholder="e.g. Chase, Wells Fargo"
+                aria-invalid={Boolean(fe.funding_bank) || undefined}
+              />
+              {fe.funding_bank ? (
+                <p className="text-xs text-destructive">{fe.funding_bank}</p>
+              ) : null}
+            </div>
           ) : null}
         </div>
 
@@ -271,8 +303,8 @@ export function RegistrationForm({
 
       <div className="rounded-md border bg-muted/40 p-4 text-sm text-muted-foreground">
         After you submit, an admin will follow up with wire or check
-        instructions for your funds. We do not store any banking details in
-        the portal.
+        instructions for your funds. We only ask which bank a wire is coming
+        from; never enter account or routing numbers in the portal.
       </div>
 
       <div className="flex flex-col gap-3">

@@ -47,6 +47,7 @@ export function SetupForm({
   const [showAgreementHelp, setShowAgreementHelp] = useState(false);
   const [showEntityHelp, setShowEntityHelp] = useState(false);
   const [differentSender, setDifferentSender] = useState<"" | "yes" | "no">("");
+  const [fundingType, setFundingType] = useState<"" | "wire" | "check">("");
 
   return (
     <form action={formAction} className="flex flex-col gap-6">
@@ -201,14 +202,36 @@ export function SetupForm({
           </span>
           <div className="flex gap-6 text-sm">
             <label className="flex items-center gap-2">
-              <input type="radio" name="funding_type" value="wire" /> Wire
+              <input
+                type="radio"
+                name="funding_type"
+                value="wire"
+                checked={fundingType === "wire"}
+                onChange={() => setFundingType("wire")}
+              />{" "}
+              Wire
             </label>
             <label className="flex items-center gap-2">
-              <input type="radio" name="funding_type" value="check" /> Check
+              <input
+                type="radio"
+                name="funding_type"
+                value="check"
+                checked={fundingType === "check"}
+                onChange={() => setFundingType("check")}
+              />{" "}
+              Check
             </label>
           </div>
           {fe.funding_type ? (
             <p className="text-xs text-destructive">{fe.funding_type}</p>
+          ) : null}
+          {fundingType === "wire" ? (
+            <Field
+              name="funding_bank"
+              label="What bank will the wire come from? *"
+              placeholder="e.g. Chase, Wells Fargo"
+              error={fe.funding_bank}
+            />
           ) : null}
         </div>
 
@@ -274,8 +297,8 @@ export function SetupForm({
 
       <div className="mt-2 rounded-md border bg-muted/30 p-4 text-sm text-muted-foreground">
         After you submit, we&apos;ll follow up with wire or check
-        instructions. We do <em>not</em> store any banking information in this
-        portal.
+        instructions. We only ask which bank a wire is coming from; never
+        enter account or routing numbers in this portal.
       </div>
 
       <div className="flex flex-col gap-2">

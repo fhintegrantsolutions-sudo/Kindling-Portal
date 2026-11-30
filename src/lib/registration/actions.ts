@@ -129,6 +129,9 @@ export async function submitRegistration(
   const funding_sender_name = String(
     formData.get("funding_sender_name") ?? "",
   ).trim();
+  const funding_bank = String(formData.get("funding_bank") ?? "")
+    .trim()
+    .slice(0, 200);
 
   // Enforce the note's minimum investment server-side. The form shows it as
   // a label hint, but `min` on the input only blocks at the HTML level if
@@ -154,6 +157,8 @@ export async function submitRegistration(
       "You must acknowledge to submit your registration";
   if (funding_type !== "wire" && funding_type !== "check")
     fieldErrors.funding_type = "Select wire or check";
+  if (funding_type === "wire" && !funding_bank)
+    fieldErrors.funding_bank = "Enter the bank the wire is coming from";
   if (different_sender !== "yes" && different_sender !== "no")
     fieldErrors.different_sender = "Please answer this question";
   if (different_sender === "yes" && !funding_sender_name)
@@ -279,6 +284,12 @@ export async function submitRegistration(
     different_sender === "yes" && funding_sender_name
       ? `⚠ Funds may arrive under a different name: ${funding_sender_name}`
       : null;
+  const bankNote =
+    funding_type === "wire" && funding_bank
+      ? `Wire coming from: ${funding_bank}`
+      : null;
+  const fundingNotes =
+    [bankNote, senderNote].filter(Boolean).join("\n\n") || null;
   const { error: partErr } = await supabase.from("participations").insert({
     user_id: user.id,
     entity_id: entityId,
@@ -286,7 +297,7 @@ export async function submitRegistration(
     invested_amount: investment_amount,
     submitted_amount: investment_amount,
     funding_type,
-    funding_notes: senderNote,
+    funding_notes: fundingNotes,
     status: "Active",
   });
   if (partErr) {

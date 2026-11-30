@@ -87,6 +87,7 @@ export async function submitLeadParticipationForm(
     funding_type: text(formData, "funding_type"),
     different_sender: text(formData, "different_sender"),
     funding_sender_name: text(formData, "funding_sender_name"),
+    funding_bank: text(formData, "funding_bank").slice(0, 200),
     acknowledge_lender: formData.get("acknowledge_lender") === "on",
   };
 
@@ -108,6 +109,8 @@ export async function submitLeadParticipationForm(
     fieldErrors.zip_code = "Enter a valid 5-digit ZIP code";
   if (fields.funding_type !== "wire" && fields.funding_type !== "check")
     fieldErrors.funding_type = "Select wire or check";
+  if (fields.funding_type === "wire" && !fields.funding_bank)
+    fieldErrors.funding_bank = "Enter the bank the wire is coming from";
   if (fields.different_sender !== "yes" && fields.different_sender !== "no")
     fieldErrors.different_sender = "Please answer this question";
   if (fields.different_sender === "yes" && !fields.funding_sender_name)
@@ -170,8 +173,12 @@ export async function submitLeadParticipationForm(
   // The lead's optional free-text note rides along in the admin-only funding
   // notes, under the sender warning when both are present.
   const leadNote = text(formData, "lead_notes").slice(0, 2000);
+  const bankNote =
+    fields.funding_type === "wire" && fields.funding_bank
+      ? `Wire coming from: ${fields.funding_bank}`
+      : null;
   const fundingNotes =
-    [senderNote, leadNote ? `Note from lead: ${leadNote}` : null]
+    [bankNote, senderNote, leadNote ? `Note from lead: ${leadNote}` : null]
       .filter(Boolean)
       .join("\n\n") || null;
   const { error: partErr } = await supabase.from("participations").insert({
