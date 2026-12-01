@@ -296,7 +296,7 @@ export function SetupForm({
       </div>
 
       <div className="mt-2 rounded-md border bg-muted/30 p-4 text-sm text-muted-foreground">
-        After you submit, we&apos;ll follow up with wire or check
+        After you submit, an email will be sent with detailed
         instructions. We only ask which bank a wire is coming from; never
         enter account or routing numbers in this portal.
       </div>

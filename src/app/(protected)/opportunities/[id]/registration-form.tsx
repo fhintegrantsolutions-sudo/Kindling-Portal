@@ -302,8 +302,8 @@ export function RegistrationForm({
       </section>
 
       <div className="rounded-md border bg-muted/40 p-4 text-sm text-muted-foreground">
-        After you submit, an admin will follow up with wire or check
-        instructions for your funds. We only ask which bank a wire is coming
+        After you submit, an email will be sent with detailed
+        instructions. We only ask which bank a wire is coming
         from; never enter account or routing numbers in the portal.
       </div>
 
