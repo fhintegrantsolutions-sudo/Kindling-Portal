@@ -4,8 +4,8 @@
 --     payments #10-60, funded by the transfer (starting balance $119,055.75);
 --   * moves Josh's recorded payouts #10 onward to Hunter (amounts unchanged);
 --   * closes Josh's position after #9 (status 'Transferred').
--- Stops with an error, changing nothing, if Hunter's login or entity is
--- missing or the transfer was already applied.
+-- Creates Hunter's personal entity ("Hunter Purvis") if he has none. Stops
+-- with an error, changing nothing, if his login is missing or it already ran.
 begin;
 
 do $$
@@ -27,7 +27,15 @@ begin
   order by is_primary desc, created_at
   limit 1;
   if hunter_ent is null then
-    raise exception 'Hunter Purvis has no entity: add one in Admin -> Users -> Entities first';
+    -- No entity yet: create his personal one (his first, so it is primary),
+    -- the same shape Admin -> Users -> Entities creates. Address is added later.
+    insert into public.investor_entities (
+      owner_user_id, display_name, entity_type, loan_agreement_title, email, is_primary
+    ) values (
+      hunter_user, 'Personal', 'Individual', 'Hunter Purvis', 'h.gagepurvis@gmail.com', true
+    )
+    returning id into hunter_ent;
+    raise notice 'Created Hunter''s entity %', hunter_ent;
   end if;
 
   if exists (select 1 from public.participations
