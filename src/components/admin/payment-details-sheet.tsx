@@ -10,6 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CheckImageField } from "@/components/admin/check-image-field";
 import {
   Sheet,
   SheetContent,
@@ -149,6 +150,10 @@ function PaymentDetailsForm({
             defaultValue={payment.check_number ?? ""}
           />
         </div>
+      ) : null}
+
+      {method === "check" ? (
+        <CheckImageField target="payment" recordId={payment.payment_id} />
       ) : null}
 
       {method === "wire" ? (

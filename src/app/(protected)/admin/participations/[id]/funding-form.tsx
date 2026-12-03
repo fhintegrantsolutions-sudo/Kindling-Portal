@@ -9,6 +9,7 @@ import {
 } from "@/lib/admin/funding-stages";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CheckImageField } from "@/components/admin/check-image-field";
 
 function todayLocal(): string {
   const d = new Date();
@@ -101,11 +102,17 @@ export function FundingForm({
           </select>
         </div>
         {values.funding_type === "check" ? (
-          <TextField
-            label="Check number"
-            value={values.funding_check_number}
-            onChange={(v) => change({ funding_check_number: v })}
-          />
+          <>
+            <TextField
+              label="Check number"
+              value={values.funding_check_number}
+              onChange={(v) => change({ funding_check_number: v })}
+            />
+            <CheckImageField
+              target="participation"
+              recordId={participationId}
+            />
+          </>
         ) : null}
         {values.funding_type === "wire" ? (
           <TextField
