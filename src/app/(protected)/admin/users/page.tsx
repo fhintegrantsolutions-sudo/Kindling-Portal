@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { ArrowUp, ArrowDown } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { getUsers, getUserCounts } from "@/lib/db/admin-queries";
+import {
+  getUsers,
+  getUserCounts,
+  getDeactivatedUserIds,
+} from "@/lib/db/admin-queries";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,12 +26,13 @@ export default async function AdminUsersPage({
   const sp = await searchParams;
   const filter = sp.role ?? "all";
   const query = (sp.q ?? "").trim();
-  const [users, counts] = await Promise.all([
+  const [users, counts, deactivated] = await Promise.all([
     getUsers({
       role: filter === "all" ? undefined : filter,
       q: query || undefined,
     }),
     getUserCounts(),
+    getDeactivatedUserIds(),
   ]);
 
   // A-Z index. The list is sorted by first name, so we bucket by the first
@@ -208,6 +213,11 @@ export default async function AdminUsersPage({
                       <span className="rounded-full border px-2 py-0.5">
                         {u.role}
                       </span>
+                      {deactivated.has(u.id) ? (
+                        <span className="rounded-full border border-destructive/40 bg-destructive/10 px-2 py-0.5 text-destructive">
+                          Deactivated
+                        </span>
+                      ) : null}
                       {u.is_referral_partner ? (
                         <span className="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-primary">
                           Referral partner

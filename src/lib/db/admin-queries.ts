@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin, requireParticipationsAccess } from "@/lib/dal";
 import { noteFirstPaymentFees } from "@/lib/notes/schedule";
 import {
@@ -889,6 +890,31 @@ export async function getUserCounts(): Promise<UserCounts> {
       (id) => roleById.get(id) !== "lender",
     ).length,
   };
+}
+
+/**
+ * Logins that are deactivated: their auth user is banned (banned_until in the
+ * future), as done when a lender's position is transferred away or a login is
+ * merged. Ban status lives only in Supabase Auth, so this reads it with the
+ * service-role client.
+ */
+export async function getDeactivatedUserIds(): Promise<Set<string>> {
+  await requireAdmin();
+  const admin = createAdminClient();
+  const now = Date.now();
+  const ids = new Set<string>();
+  for (let page = 1; ; page++) {
+    const { data, error } = await admin.auth.admin.listUsers({
+      page,
+      perPage: 1000,
+    });
+    if (error || !data) break;
+    for (const u of data.users) {
+      if (u.banned_until && Date.parse(u.banned_until) > now) ids.add(u.id);
+    }
+    if (data.users.length < 1000) break;
+  }
+  return ids;
 }
 
 export async function getUsers(filter?: {

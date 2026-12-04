@@ -8,6 +8,7 @@ import {
   getEntitiesForUser,
   getAdminUserNeighbors,
   getInterestPaidByYear,
+  getDeactivatedUserIds,
   type UserDetail,
 } from "@/lib/db/admin-queries";
 import { verifySession } from "@/lib/dal";
@@ -35,13 +36,14 @@ export default async function AdminUserDetailPage({
   if (!detail) notFound();
 
   const session = await verifySession();
-  const [adminCount, referralCode, entities, neighbors, paidByYear] =
+  const [adminCount, referralCode, entities, neighbors, paidByYear, deactivated] =
     await Promise.all([
       countAdmins(),
       getReferralCodeByUserId(id),
       getEntitiesForUser(id),
       getAdminUserNeighbors(id),
       getInterestPaidByYear(id),
+      getDeactivatedUserIds(),
     ]);
   const isSelf = session.userId === detail.profile.id;
   const isLastAdmin =
@@ -196,6 +198,14 @@ export default async function AdminUserDetailPage({
         </div>
         <div className="flex flex-col items-end gap-1 text-xs">
           <span className="rounded-full border px-3 py-1">{p.role}</span>
+          {deactivated.has(p.id) ? (
+            <span
+              className="rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 text-destructive"
+              title="This login is blocked from signing in."
+            >
+              Deactivated
+            </span>
+          ) : null}
           {(p as { is_referral_partner?: boolean }).is_referral_partner ? (
             <span className="rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-primary">
               Referral partner
