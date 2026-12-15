@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { CalendarClock, DollarSign, PieChart, TrendingUp } from "lucide-react";
+import { CalendarClock, DollarSign, Landmark, PieChart, TrendingUp } from "lucide-react";
 import { getCurrentProfile } from "@/lib/dal";
 import {
   getMyMonthlyCashflow,
+  getMyOutstandingPrincipal,
   getMyParticipations,
   getMyTotalMonthlyPayment,
   getMyTotalsByEntity,
@@ -26,6 +27,7 @@ export default async function DashboardPage() {
     monthlyCashflow,
     ctx,
     byEntity,
+    outstandingPrincipal,
   ] = await Promise.all([
     getCurrentProfile(),
     getMyParticipations(),
@@ -33,6 +35,7 @@ export default async function DashboardPage() {
     getMyMonthlyCashflow(),
     getCurrentEntityContext(),
     getMyTotalsByEntity(),
+    getMyOutstandingPrincipal(),
   ]);
 
   // Only in "All entities" mode, and only for logins that actually own more than
@@ -69,11 +72,17 @@ export default async function DashboardPage() {
         </p>
       </header>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Stat
           label="Total invested"
           value={formatCurrency(totalInvested)}
           icon={<DollarSign className="size-4" />}
+        />
+        <Stat
+          label="Principal outstanding"
+          value={formatCurrency(outstandingPrincipal)}
+          icon={<Landmark className="size-4" />}
+          hint="Not yet repaid to you, across all notes"
         />
         <Stat
           label="Monthly payment"
@@ -143,10 +152,12 @@ function Stat({
   label,
   value,
   icon,
+  hint,
 }: {
   label: string;
   value: string;
   icon: React.ReactNode;
+  hint?: string;
 }) {
   return (
     <Card>
@@ -158,6 +169,9 @@ function Stat({
       </CardHeader>
       <CardContent>
         <p className="text-2xl font-semibold">{value}</p>
+        {hint ? (
+          <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+        ) : null}
       </CardContent>
     </Card>
   );

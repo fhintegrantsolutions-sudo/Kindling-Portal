@@ -364,6 +364,88 @@ export async function getMyTotalMonthlyPayment(): Promise<number> {
   return Math.round(total * 100) / 100;
 }
 
+// Principal the signed-in lender has NOT yet been repaid, across every active
+// position in the current entity context: each position's starting balance
+// (invested, or the balance at transfer-in) minus the principal of its payouts
+// already received. A payout counts as received the same way the note page
+// shows it: recorded AND its due date has arrived (US Pacific). Positions
+// transferred out are excluded; uncleared funding isn't deployed yet.
+export async function getMyOutstandingPrincipal(): Promise<number> {
+  const supabase = await createClient();
+  const ctx = await getCurrentEntityContext();
+  if (!ctx || ctx.entityIds.length === 0) return 0;
+
+  const { data: parts } = await supabase
+    .from("participations")
+    .select(
+      `id, invested_amount, status, first_payment_number, last_payment_number,
+       note:notes ( rate, term_months, interest_type, first_payment_date )`,
+    )
+    .in("entity_id", ctx.entityIds)
+    .eq("status", "Active")
+    .eq("funding_cleared", true);
+
+  const rows = (parts ?? []) as unknown as Array<{
+    id: string;
+    invested_amount: string;
+    status: string;
+    first_payment_number: number | null;
+    last_payment_number: number | null;
+    note: {
+      rate: string | number | null;
+      term_months: number | null;
+      interest_type: string | null;
+      first_payment_date: string | null;
+    } | null;
+  }>;
+  if (rows.length === 0) return 0;
+
+  const { addMonths } = await import("@/lib/notes/schedule");
+  const { paymentRangeOf, isTransferredOut, positionStartingBalanceForTerms } =
+    await import("@/lib/notes/position-range");
+
+  const open = rows.filter((r) => !isTransferredOut(paymentRangeOf(r)));
+  if (open.length === 0) return 0;
+
+  const { data: payouts } = await supabase
+    .from("participation_payment_payouts")
+    .select(`participation_id, principal_amount, payment:note_payments ( payment_number )`)
+    .in(
+      "participation_id",
+      open.map((r) => r.id),
+    );
+
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles",
+  }).format(new Date()); // YYYY-MM-DD
+  const firstDateById = new Map(open.map((r) => [r.id, r.note?.first_payment_date ?? null]));
+
+  // Received principal per position, in integer cents.
+  const repaid = new Map<string, number>();
+  for (const p of (payouts ?? []) as unknown as Array<{
+    participation_id: string;
+    principal_amount: string | number;
+    payment: { payment_number: number | null } | null;
+  }>) {
+    const n = p.payment?.payment_number;
+    const first = firstDateById.get(p.participation_id);
+    if (!n || !first || addMonths(first, n - 1) > today) continue;
+    repaid.set(
+      p.participation_id,
+      (repaid.get(p.participation_id) ?? 0) + Math.round(Number(p.principal_amount) * 100),
+    );
+  }
+
+  let cents = 0;
+  for (const r of open) {
+    const start = r.note
+      ? positionStartingBalanceForTerms(paymentRangeOf(r), Number(r.invested_amount), r.note)
+      : Number(r.invested_amount);
+    cents += Math.max(0, Math.round(start * 100) - (repaid.get(r.id) ?? 0));
+  }
+  return cents / 100;
+}
+
 export type UpcomingNote = {
   id: string;
   note_id: string;
