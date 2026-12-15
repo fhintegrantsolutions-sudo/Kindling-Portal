@@ -458,13 +458,25 @@ export type UpcomingNote = {
 // "Next note opens in X" countdown at the top of /opportunities.
 export async function getNextUpcomingNote(): Promise<UpcomingNote | null> {
   const supabase = await createClient();
-  const today = new Date().toISOString().slice(0, 10);
+  // An upcoming note stays hidden until its interest window opens
+  // (INTEREST_WINDOW_DAYS = 30 days before funding starts, US Pacific).
+  const { todayPacific, INTEREST_WINDOW_DAYS } = await import(
+    "@/lib/notes/interest-window"
+  );
+  const today = todayPacific();
+  const [y, m, d] = today.split("-").map((s) => parseInt(s, 10));
+  const latestVisibleStart = new Date(
+    Date.UTC(y, m - 1, d + INTEREST_WINDOW_DAYS),
+  )
+    .toISOString()
+    .slice(0, 10);
   const { data } = await supabase
     .from("notes")
     .select("id, note_id, title, funding_start_date, funding_end_date")
     .eq("status", "Open")
     .eq("client_status", "Available")
     .gt("funding_start_date", today)
+    .lte("funding_start_date", latestVisibleStart)
     .order("funding_start_date", { ascending: true })
     .limit(1)
     .maybeSingle();
