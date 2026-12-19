@@ -233,6 +233,7 @@ function validate(fields: Fields): Record<string, string> {
   const errors: Record<string, string> = {};
   if (!fields.name) errors.name = "Required";
   if (!fields.relation) errors.relation = "Required";
+  else if (fields.relation.length > 40) errors.relation = "40 characters max";
   if (!Number.isFinite(fields.percentage)) {
     errors.percentage = "Must be a number";
   } else if (fields.percentage < 0 || fields.percentage > 100) {

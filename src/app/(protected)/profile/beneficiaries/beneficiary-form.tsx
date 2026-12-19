@@ -52,6 +52,7 @@ export function BeneficiaryForm({
           name="relation"
           label="Relation"
           placeholder="Spouse, Child, Sibling, etc."
+          maxLength={40}
           defaultValue={defaults.relation}
           error={fe.relation}
         />
