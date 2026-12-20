@@ -46,6 +46,30 @@ function parseFields(formData: FormData) {
   };
 }
 
+/**
+ * Save (or clear, when blank) an entity's QuickBooks vendor name. It lives in
+ * the admin-only entity_quickbooks_names table, not on investor_entities, which
+ * the lender can read.
+ */
+async function saveQuickbooksName(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  entityId: string,
+  name: string,
+): Promise<string | null> {
+  const { error } = name
+    ? await supabase
+        .from("entity_quickbooks_names")
+        .upsert(
+          { entity_id: entityId, quickbooks_name: name },
+          { onConflict: "entity_id" },
+        )
+    : await supabase
+        .from("entity_quickbooks_names")
+        .delete()
+        .eq("entity_id", entityId);
+  return error ? error.message : null;
+}
+
 /** Empty (→ null) is allowed; anything present must look like an email. */
 function invalidEmail(email: string | null): boolean {
   return email !== null && !isValidEmail(email);
@@ -97,13 +121,29 @@ export async function createEntity(
     email = (owner?.email as string | null) ?? null;
   }
 
-  const { error } = await supabase.from("investor_entities").insert({
-    owner_user_id: ownerUserId,
-    ...fields,
-    email,
-    is_primary: (count ?? 0) === 0,
-  });
+  const { data: created, error } = await supabase
+    .from("investor_entities")
+    .insert({
+      owner_user_id: ownerUserId,
+      ...fields,
+      email,
+      is_primary: (count ?? 0) === 0,
+    })
+    .select("id")
+    .single();
   if (error) return { error: error.message };
+
+  const qbError = await saveQuickbooksName(
+    supabase,
+    created.id as string,
+    text(formData, "quickbooks_name"),
+  );
+  if (qbError) {
+    revalidate();
+    return {
+      error: `Added ${fields.display_name}, but the QuickBooks name was not saved: ${qbError}`,
+    };
+  }
 
   revalidate();
   return { message: `Added ${fields.display_name}.` };
@@ -134,6 +174,18 @@ export async function updateEntity(
     .update(fields)
     .eq("id", entityId);
   if (error) return { error: error.message };
+
+  const qbError = await saveQuickbooksName(
+    supabase,
+    entityId,
+    text(formData, "quickbooks_name"),
+  );
+  if (qbError) {
+    revalidate();
+    return {
+      error: `Saved ${fields.display_name}, but the QuickBooks name was not saved: ${qbError}`,
+    };
+  }
 
   revalidate();
   return { message: `Saved ${fields.display_name}.` };

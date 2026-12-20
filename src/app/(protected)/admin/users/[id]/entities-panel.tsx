@@ -143,6 +143,17 @@ function EntityRow({
         >
           {emailLine}
         </p>
+        <p
+          className={
+            entity.quickbooks_name
+              ? "text-xs text-muted-foreground"
+              : "text-xs text-muted-foreground italic"
+          }
+        >
+          {entity.quickbooks_name
+            ? `QuickBooks: ${entity.quickbooks_name}`
+            : "No QuickBooks name"}
+        </p>
         <p className="text-xs text-muted-foreground">
           {entity.positions} position(s) · {formatCurrency(entity.invested)}
         </p>
@@ -341,6 +352,11 @@ function EntityFields({
         label="Loan agreement title (optional)"
         error={fe.loan_agreement_title}
         defaultValue={entity?.loan_agreement_title ?? ""}
+      />
+      <Field
+        name="quickbooks_name"
+        label="QuickBooks vendor name (optional, admin only)"
+        defaultValue={entity?.quickbooks_name ?? ""}
       />
       <Field
         name="address_street"

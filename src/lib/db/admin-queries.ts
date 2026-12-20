@@ -2824,6 +2824,8 @@ export type AdminEntity = {
    * of it: after a merge the entity keeps the address it corresponded under.
    */
   email: string | null;
+  /** Exact QuickBooks vendor name (admin-only table entity_quickbooks_names). */
+  quickbooks_name: string | null;
   is_primary: boolean;
   positions: number;
   invested: number;
@@ -2847,8 +2849,24 @@ export async function getEntitiesForUser(
     .eq("owner_user_id", userId)
     .order("is_primary", { ascending: false })
     .order("display_name", { ascending: true });
-  const rows = (ents ?? []) as Omit<AdminEntity, "positions" | "invested">[];
+  const rows = (ents ?? []) as Omit<
+    AdminEntity,
+    "positions" | "invested" | "quickbooks_name"
+  >[];
   if (rows.length === 0) return [];
+
+  const { data: qb } = await supabase
+    .from("entity_quickbooks_names")
+    .select("entity_id, quickbooks_name")
+    .in(
+      "entity_id",
+      rows.map((r) => r.id),
+    );
+  const qbByEntity = new Map(
+    ((qb ?? []) as Array<{ entity_id: string; quickbooks_name: string }>).map(
+      (q) => [q.entity_id, q.quickbooks_name],
+    ),
+  );
 
   const { data: parts } = await supabase
     .from("participations")
@@ -2871,6 +2889,7 @@ export async function getEntitiesForUser(
   }
   return rows.map((r) => ({
     ...r,
+    quickbooks_name: qbByEntity.get(r.id) ?? null,
     positions: agg.get(r.id)?.positions ?? 0,
     invested: agg.get(r.id)?.invested ?? 0,
   }));
