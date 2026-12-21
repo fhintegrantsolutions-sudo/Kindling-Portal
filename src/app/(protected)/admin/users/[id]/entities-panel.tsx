@@ -89,8 +89,8 @@ function EntityRow({
     ? "Make another entity primary first."
     : onlyEntity
       ? "This is the owner's only entity."
-      : entity.positions > 0
-        ? `Holds ${entity.positions} position(s).`
+      : entity.positions + entity.awaiting > 0
+        ? `Holds ${entity.positions + entity.awaiting} position(s).`
         : null;
 
   const makePrimary = () => {
@@ -156,6 +156,9 @@ function EntityRow({
         </p>
         <p className="text-xs text-muted-foreground">
           {entity.positions} position(s) · {formatCurrency(entity.invested)}
+          {entity.awaiting > 0
+            ? ` · ${entity.awaiting} awaiting funds (not on the note)`
+            : ""}
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">

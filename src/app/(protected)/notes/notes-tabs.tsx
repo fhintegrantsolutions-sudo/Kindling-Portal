@@ -12,30 +12,30 @@ import {
   rangePaymentCount,
   TRANSFERRED_STATUS,
 } from "@/lib/notes/position-range";
+import { isPendingFunding, isVisibleToLender } from "@/lib/notes/on-note";
 
 type Bucket = "active" | "pending" | "closed";
 
-// A lender's position sorts into a tab from their funding state + the note's
-// lifecycle. Only an "Open" note still accepts funding, so an unfunded position
-// is "Pending" (can still fund) while the note is Open, and "Closed" (lapsed)
-// once it isn't. A funded position on a live note (Open/Funded) is "Active";
-// anything on a Completed/Defaulted/Cancelled note is "Closed", as is a
-// position transferred out to another lender (it receives nothing further).
-function bucketOf(p: ParticipationWithNote): Bucket {
-  if (isTransferredOut(paymentRangeOf(p))) return "closed";
+// A lender is ON a note only once their funds have cleared. An uncleared
+// position is "Pending" while the note is still Open (they can still send
+// funds) and is not shown at all once funding has closed (null). A cleared
+// position on a live note (Open/Funded) is "Active"; anything on a
+// Completed/Defaulted/Cancelled note is "Closed", as is a position
+// transferred out to another lender (it receives nothing further).
+function bucketOf(p: ParticipationWithNote): Bucket | null {
   const s = p.note?.status;
-  const live = s === "Open" || s === "Funded";
-  if (p.funding_received && live) return "active";
-  if (!p.funding_received && s === "Open") return "pending";
+  if (!isVisibleToLender(p, s)) return null;
+  if (isPendingFunding(p, s)) return "pending";
+  if (isTransferredOut(paymentRangeOf(p))) return "closed";
+  if (s === "Open" || s === "Funded") return "active";
   return "closed";
 }
 
-function fundingLabel(p: ParticipationWithNote, bucket: Bucket): string {
+function fundingLabel(p: ParticipationWithNote): string {
   if (p.funding_cleared) return "Cleared";
   if (p.funding_deposited) return "Deposited";
   if (p.funding_received) return "Received";
-  // Unfunded: "Pending" while still fundable, "Closed" once the window shut.
-  return bucket === "closed" ? "Closed" : "Pending";
+  return "Pending";
 }
 
 const TABS: { key: Bucket; label: string; description: string }[] = [
@@ -54,7 +54,7 @@ const TABS: { key: Bucket; label: string; description: string }[] = [
     key: "closed",
     label: "Closed",
     description:
-      "The funding window closed before these were funded, the note has finished, or the position was transferred. No action is needed.",
+      "The note has finished or the position was transferred. No action is needed.",
   },
 ];
 
@@ -66,7 +66,10 @@ export function NotesTabs({
   // True when the login owns more than one entity: label each card with it.
   showEntity: boolean;
 }) {
-  const rows = participations.map((p) => ({ p, bucket: bucketOf(p) }));
+  const rows = participations.flatMap((p) => {
+    const bucket = bucketOf(p);
+    return bucket ? [{ p, bucket }] : [];
+  });
   const counts: Record<Bucket, number> = {
     active: rows.filter((r) => r.bucket === "active").length,
     pending: rows.filter((r) => r.bucket === "pending").length,
@@ -115,7 +118,7 @@ export function NotesTabs({
         </Card>
       ) : (
         <div className="grid gap-4">
-          {shown.map(({ p, bucket }) => {
+          {shown.map(({ p }) => {
             const note = p.note;
             // Link to this exact position, so a note held through two
             // entities opens the right one.
@@ -168,7 +171,7 @@ export function NotesTabs({
                           : "—"
                       }
                     />
-                    <Field label="Funding" value={fundingLabel(p, bucket)} />
+                    <Field label="Funding" value={fundingLabel(p)} />
                   </CardContent>
                 </Card>
               </Link>

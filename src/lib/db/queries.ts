@@ -694,18 +694,22 @@ export type MyParticipation = {
 // The signed-in lender's participations on one note within the current entity
 // context (several in "All entities" mode when the note is held through more
 // than one entity), oldest first — for the note page's entity tabs.
+// clearedOnly: only positions whose funds have cleared (once a note has closed
+// for funding, an uncleared registration is not part of the note).
 export async function getMyParticipationsForNote(
   noteUuid: string,
+  opts?: { clearedOnly?: boolean },
 ): Promise<Array<{ id: string; entity_name: string | null }>> {
   const supabase = await createClient();
   const ctx = await getCurrentEntityContext();
   if (!ctx || ctx.entityIds.length === 0) return [];
-  const { data } = await supabase
+  let query = supabase
     .from("participations")
     .select("id, entity:investor_entities ( display_name )")
     .eq("note_id", noteUuid)
-    .in("entity_id", ctx.entityIds)
-    .order("created_at", { ascending: true });
+    .in("entity_id", ctx.entityIds);
+  if (opts?.clearedOnly) query = query.eq("funding_cleared", true);
+  const { data } = await query.order("created_at", { ascending: true });
   return ((data ?? []) as unknown as Array<{
     id: string;
     entity: { display_name: string } | null;
@@ -714,9 +718,11 @@ export async function getMyParticipationsForNote(
 
 // One participation on the note. With participationId, that exact position
 // (still scoped to the current entity context); otherwise the earliest.
+// clearedOnly: as in getMyParticipationsForNote.
 export async function getMyParticipationByNoteId(
   noteUuid: string,
   participationId?: string,
+  opts?: { clearedOnly?: boolean },
 ) {
   const supabase = await createClient();
   const ctx = await getCurrentEntityContext();
@@ -736,6 +742,7 @@ export async function getMyParticipationByNoteId(
     .eq("note_id", noteUuid)
     .in("entity_id", ctx.entityIds);
   if (participationId) query = query.eq("id", participationId);
+  if (opts?.clearedOnly) query = query.eq("funding_cleared", true);
   // In "all" mode ctx.entityIds holds MULTIPLE entities and the same note can
   // be held through more than one of them, so this can match >1 row.
   // .maybeSingle() would throw; take the earliest participation instead.

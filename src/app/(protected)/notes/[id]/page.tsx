@@ -23,6 +23,7 @@ import {
 import { rollupByYear } from "@/lib/notes/annual-summary";
 import { computeMonthlyPayment } from "@/lib/notes/schedule";
 import { TRANSFERRED_STATUS } from "@/lib/notes/position-range";
+import { isPendingFunding } from "@/lib/notes/on-note";
 import { getCurrentProfile } from "@/lib/dal";
 import { getCurrentEntityContext } from "@/lib/entities/context";
 import { DownloadScheduleButton } from "./download-schedule-button";
@@ -45,14 +46,19 @@ export default async function MyNoteDetailPage({
 
   // ?p= picks a specific position when the note is held through more than one
   // entity; fall back to the earliest if it isn't one of this lender's.
+  // A lender is on a note only once funds clear; an uncleared registration is
+  // shown (as pending) only while the note is still Open for funding.
+  const clearedOnly = note.status !== "Open";
   const participation =
     (requestedId
-      ? await getMyParticipationByNoteId(note.id, requestedId)
-      : null) ?? (await getMyParticipationByNoteId(note.id));
+      ? await getMyParticipationByNoteId(note.id, requestedId, { clearedOnly })
+      : null) ??
+    (await getMyParticipationByNoteId(note.id, undefined, { clearedOnly }));
   if (!participation) {
     redirect(`/opportunities/${note.note_id}`);
   }
-  const positions = await getMyParticipationsForNote(note.id);
+  const positions = await getMyParticipationsForNote(note.id, { clearedOnly });
+  const pendingFunding = isPendingFunding(participation, note.status);
 
   const [bonuses, schedule, profile, ctx, documents] = await Promise.all([
     getMyBonusPayoutsForParticipation(participation.id),
@@ -93,8 +99,9 @@ export default async function MyNoteDetailPage({
   const hasFee = totalFee > 0;
   // The lender's own monthly payment: their invested amount amortized at the
   // note's rate and term (the same figure as every row of their schedule).
+  // Not shown until funds clear: until then they are not on the note.
   const monthlyPayment =
-    note.rate !== null && note.term_months
+    participation.funding_cleared && note.rate !== null && note.term_months
       ? computeMonthlyPayment({
           principal: Number(participation.invested_amount),
           annualRatePct: Number(note.rate),
@@ -229,7 +236,13 @@ export default async function MyNoteDetailPage({
           />
           <Field
             label="Status"
-            value={transferredOut ? TRANSFERRED_STATUS : participation.status}
+            value={
+              transferredOut
+                ? TRANSFERRED_STATUS
+                : pendingFunding
+                  ? "Pending – awaiting funds"
+                  : participation.status
+            }
           />
           <Field
             label="Funding"

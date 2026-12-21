@@ -57,7 +57,11 @@ export default async function AdminUserDetailPage({
   // participations on the same note.
   // A position transferred out to another lender is no longer held, so it's
   // left out of the invested totals (it carries no monthly payment either).
-  const totalInvested = detail.participations.reduce(
+  // A lender is on a note only once funds have CLEARED: uncleared registrations
+  // are listed below but left out of every total and count.
+  const onNote = detail.participations.filter((r) => r.funding_cleared);
+  const awaitingCount = detail.participations.length - onNote.length;
+  const totalInvested = onNote.reduce(
     (sum, row) =>
       sum + (row.transferred_out ? 0 : Number(row.invested_amount ?? 0)),
     0,
@@ -76,11 +80,11 @@ export default async function AdminUserDetailPage({
   );
   const hasFirstPayment = detail.participations.some((r) => r.first_payment);
   const uniqueNoteIds = new Set(
-    detail.participations
+    onNote
       .map((r) => r.note?.note_id)
       .filter((x): x is string => Boolean(x)),
   );
-  const participationCount = detail.participations.length;
+  const participationCount = onNote.length;
   // First / latest by NOTE chronology, not participation creation time.
   // note_id sorts chronologically (year + sequence: K25002 < K25004 < K26001),
   // so positions entered out of order still report the right first/latest note.
@@ -119,7 +123,7 @@ export default async function AdminUserDetailPage({
         rows: [],
       });
     }
-    if (!row.transferred_out) {
+    if (!row.transferred_out && row.funding_cleared) {
       entityGroups[i].invested += Number(row.invested_amount ?? 0);
     }
     entityGroups[i].monthly += row.monthly_payment ?? 0;
@@ -321,7 +325,10 @@ export default async function AdminUserDetailPage({
       <Card>
         <CardHeader>
           <CardTitle className="text-base">
-            Participations ({detail.participations.length})
+            Participations ({onNote.length})
+            {awaitingCount > 0
+              ? ` · ${awaitingCount} awaiting funds (not on the note)`
+              : ""}
           </CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
@@ -363,7 +370,9 @@ export default async function AdminUserDetailPage({
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {formatCurrency(row.invested_amount)} · {label} ·{" "}
-                          {row.status}
+                          {row.funding_cleared
+                            ? row.status
+                            : "Not on the note until funds clear"}
                           {row.range_label ? ` · ${row.range_label}` : ""}
                           {row.starting_balance !== null
                             ? ` · starting balance ${formatCurrency(row.starting_balance)}`

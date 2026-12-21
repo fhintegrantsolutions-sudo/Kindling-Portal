@@ -17,6 +17,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { isVisibleToLender } from "@/lib/notes/on-note";
 import { MonthlyCashflowChart } from "./monthly-cashflow-chart";
 
 export default async function DashboardPage() {
@@ -131,7 +132,9 @@ export default async function DashboardPage() {
         </Card>
       ) : null}
 
-      {participations.length === 0 ? (
+      {/* Uncleared registrations on a note closed for funding aren't part of
+          any note, so they don't count as "having participations". */}
+      {!participations.some((p) => isVisibleToLender(p, p.note?.status)) ? (
         <section className="rounded-lg border bg-card p-8 text-center">
           <p className="text-sm text-muted-foreground">
             You don&apos;t have any participations yet. Browse{" "}

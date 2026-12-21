@@ -821,9 +821,11 @@ async function getEntityStatsByOwner(
   }>;
   if (rows.length === 0) return stats;
 
+  // Positions = funds cleared only (a lender is on a note only once cleared).
   const { data: parts } = await supabase
     .from("participations")
     .select("entity_id")
+    .eq("funding_cleared", true)
     .in(
       "entity_id",
       rows.map((r) => r.id),
@@ -872,9 +874,11 @@ export async function getUserCounts(): Promise<UserCounts> {
   const rows = (profs ?? []) as Array<{ id: string; role: string }>;
   const roleById = new Map(rows.map((r) => [r.id, r.role]));
 
+  // Only cleared positions make someone a lender.
   const { data: parts } = await supabase
     .from("participations")
-    .select("user_id");
+    .select("user_id")
+    .eq("funding_cleared", true);
   const withPosition = new Set(
     (parts ?? [])
       .map((p) => (p as { user_id: string | null }).user_id)
@@ -2828,6 +2832,8 @@ export type AdminEntity = {
   quickbooks_name: string | null;
   is_primary: boolean;
   positions: number;
+  // Uncleared registrations (not on any note, but still block deletion).
+  awaiting: number;
   invested: number;
 };
 
@@ -2870,21 +2876,33 @@ export async function getEntitiesForUser(
 
   const { data: parts } = await supabase
     .from("participations")
-    .select("entity_id, invested_amount")
+    .select("entity_id, invested_amount, funding_cleared")
     .in(
       "entity_id",
       rows.map((r) => r.id),
     );
 
-  const agg = new Map<string, { positions: number; invested: number }>();
+  // positions/invested count cleared funds only (on the note); awaiting =
+  // uncleared registrations, which still block deleting the entity.
+  const agg = new Map<
+    string,
+    { positions: number; invested: number; awaiting: number }
+  >();
   for (const p of (parts ?? []) as Array<{
     entity_id: string | null;
     invested_amount: string | null;
+    funding_cleared: boolean | null;
   }>) {
     if (!p.entity_id) continue;
-    const cur = agg.get(p.entity_id) ?? { positions: 0, invested: 0 };
-    cur.positions += 1;
-    cur.invested += Number(p.invested_amount ?? 0);
+    const cur = agg.get(p.entity_id) ?? {
+      positions: 0,
+      invested: 0,
+      awaiting: 0,
+    };
+    if (p.funding_cleared) {
+      cur.positions += 1;
+      cur.invested += Number(p.invested_amount ?? 0);
+    } else cur.awaiting += 1;
     agg.set(p.entity_id, cur);
   }
   return rows.map((r) => ({
@@ -2892,6 +2910,7 @@ export async function getEntitiesForUser(
     quickbooks_name: qbByEntity.get(r.id) ?? null,
     positions: agg.get(r.id)?.positions ?? 0,
     invested: agg.get(r.id)?.invested ?? 0,
+    awaiting: agg.get(r.id)?.awaiting ?? 0,
   }));
 }
 
