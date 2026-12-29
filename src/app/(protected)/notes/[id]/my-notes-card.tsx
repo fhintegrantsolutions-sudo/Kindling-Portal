@@ -5,7 +5,7 @@ import {
   updateMyParticipationNotes,
   type MyPrivateNotes,
 } from "@/lib/notes/my-notes-actions";
-import { PRIVATE_NAME_MAX } from "@/lib/notes/private-name";
+import { PRIVATE_NAME_MAX, PRIVATE_NOTES_MAX } from "@/lib/notes/private-name";
 import {
   Card,
   CardContent,
@@ -115,11 +115,18 @@ export function MyNotesCard({
             aria-describedby="private-notes-help"
             rows={4}
             value={draft.notes}
+            maxLength={PRIVATE_NOTES_MAX}
             onChange={(e) => change({ notes: e.target.value })}
             onBlur={() => void save()}
             placeholder="Add a private note…"
             className="w-full rounded-md border bg-background p-2 text-sm"
           />
+          {draft.notes.length >= PRIVATE_NOTES_MAX * 0.8 ? (
+            <p className="text-right text-xs tabular-nums text-muted-foreground">
+              {draft.notes.length.toLocaleString("en-US")} /{" "}
+              {PRIVATE_NOTES_MAX.toLocaleString("en-US")}
+            </p>
+          ) : null}
         </div>
 
         <div className="text-xs" aria-live="polite">

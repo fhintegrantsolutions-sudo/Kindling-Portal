@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { DEMO_MESSAGE, isDemo } from "@/lib/demo";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { PRIVATE_NAME_MAX } from "@/lib/notes/private-name";
+import { PRIVATE_NAME_MAX, PRIVATE_NOTES_MAX } from "@/lib/notes/private-name";
 
 export type MyPrivateNotes = {
   name: string;
@@ -28,6 +28,11 @@ export async function updateMyParticipationNotes(
   const notes = String(input.notes ?? "").trim() || null;
   if (name && name.length > PRIVATE_NAME_MAX) {
     return { error: `Keep the name to ${PRIVATE_NAME_MAX} characters or fewer.` };
+  }
+  if (notes && notes.length > PRIVATE_NOTES_MAX) {
+    return {
+      error: `Keep your notes to ${PRIVATE_NOTES_MAX.toLocaleString("en-US")} characters or fewer.`,
+    };
   }
 
   const supabase = await createClient();
