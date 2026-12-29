@@ -24,6 +24,9 @@ export type ParticipationWithNote = {
   first_payment_number: number;
   last_payment_number: number | null;
   starting_balance: number;
+  // The lender's own private name for this position.
+  private_name: string | null;
+  show_private_name: boolean;
   // The investor entity holding this position.
   entity: { id: string; display_name: string } | null;
   note: {
@@ -88,6 +91,8 @@ export async function getMyParticipations() {
       created_at,
       first_payment_number,
       last_payment_number,
+      private_name,
+      show_private_name,
       entity:investor_entities ( id, display_name ),
       note:notes (
         id,
@@ -674,6 +679,8 @@ export type MyParticipation = {
   invested_amount: string;
   status: string;
   user_notes: string | null;
+  private_name: string | null;
+  show_private_name: boolean;
   funding_received: boolean;
   funding_deposited: boolean;
   funding_cleared: boolean;
@@ -733,6 +740,7 @@ export async function getMyParticipationByNoteId(
     .select(
       `
       id, invested_amount, status, user_notes,
+      private_name, show_private_name,
       funding_received, funding_deposited, funding_cleared,
       funding_type, funding_received_date, funding_deposited_date,
       funding_cleared_date, created_at,

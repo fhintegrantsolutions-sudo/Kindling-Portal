@@ -12,6 +12,8 @@ import {
   rangePaymentCount,
   TRANSFERRED_STATUS,
 } from "@/lib/notes/position-range";
+import { shownPrivateName } from "@/lib/notes/private-name";
+import { PrivateNameTag } from "./private-name-tag";
 import { isPendingFunding, isVisibleToLender } from "@/lib/notes/on-note";
 
 type Bucket = "active" | "pending" | "closed";
@@ -128,14 +130,20 @@ export function NotesTabs({
             const range = paymentRangeOf(p);
             const transferredIn = isTransferredIn(range);
             const notFunded = isNotFunded(p);
+            const privateName = shownPrivateName(p);
             const card = (
               <Card>
                 <CardHeader>
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <p className="text-xs uppercase tracking-wider text-muted-foreground">
-                        {note?.note_id}
-                      </p>
+                      <div className="flex flex-wrap items-baseline gap-x-2">
+                        <p className="text-xs uppercase tracking-wider text-muted-foreground">
+                          {note?.note_id}
+                        </p>
+                        {privateName ? (
+                          <PrivateNameTag name={privateName} />
+                        ) : null}
+                      </div>
                       <CardTitle>{note?.title}</CardTitle>
                       {showEntity && p.entity ? (
                         <p className="mt-1 text-xs text-muted-foreground">

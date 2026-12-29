@@ -24,11 +24,13 @@ import { rollupByYear } from "@/lib/notes/annual-summary";
 import { computeMonthlyPayment } from "@/lib/notes/schedule";
 import { TRANSFERRED_STATUS } from "@/lib/notes/position-range";
 import { isPendingFunding } from "@/lib/notes/on-note";
+import { shownPrivateName } from "@/lib/notes/private-name";
 import { getCurrentProfile } from "@/lib/dal";
 import { getCurrentEntityContext } from "@/lib/entities/context";
 import { DownloadScheduleButton } from "./download-schedule-button";
 import { EditInvestedAmount } from "./edit-invested-amount";
 import { MyNotesCard } from "./my-notes-card";
+import { PrivateNameTag } from "../private-name-tag";
 import { FeeField } from "./fee-field";
 import { DocumentDownloadButton } from "@/components/document-download-button";
 
@@ -156,6 +158,8 @@ export default async function MyNoteDetailPage({
       ? (participation.entity?.display_name ?? null)
       : null;
 
+  const privateName = shownPrivateName(participation);
+
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-8">
       <Link
@@ -169,14 +173,17 @@ export default async function MyNoteDetailPage({
         <p className="text-xs uppercase tracking-wider text-muted-foreground">
           Note
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {note.note_id}
-          {note.title ? (
-            <span className="ml-2 text-base font-normal text-muted-foreground">
-              {note.title}
-            </span>
-          ) : null}
-        </h1>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {note.note_id}
+            {note.title ? (
+              <span className="ml-2 text-base font-normal text-muted-foreground">
+                {note.title}
+              </span>
+            ) : null}
+          </h1>
+          {privateName ? <PrivateNameTag name={privateName} /> : null}
+        </div>
       </header>
 
       {positions.length > 1 ? (
@@ -491,8 +498,13 @@ export default async function MyNoteDetailPage({
       ) : null}
 
       <MyNotesCard
+        key={participation.id}
         participationId={participation.id}
-        initial={participation.user_notes}
+        initial={{
+          name: participation.private_name ?? "",
+          showName: participation.show_private_name,
+          notes: participation.user_notes ?? "",
+        }}
       />
 
       {/* The note's total principal is the whole deal size — admin-only.

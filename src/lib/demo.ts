@@ -16,8 +16,14 @@ const DEMO_STREET = "123 Demo Street";
 const DEMO_CITY = "Springfield";
 const DEMO_ZIP = "00000";
 
-// Keys whose values are always hidden from a demo login.
-const HIDDEN_KEYS = new Set(["ssn_last4", "dob"]);
+// Keys whose values are always hidden from a demo login. user_notes and
+// private_name are the mirrored lender's own private text.
+const HIDDEN_KEYS = new Set([
+  "ssn_last4",
+  "dob",
+  "user_notes",
+  "private_name",
+]);
 
 export type Demo = {
   // The real lender this demo login mirrors.
